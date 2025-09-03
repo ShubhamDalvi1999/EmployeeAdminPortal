@@ -8,7 +8,7 @@ This folder provides a FastAPI implementation mirroring the C# API endpoints so 
 fastapi_backend/
   app/
     api/
-      employees.py        # Routers/handlers
+      employees.py        # Routers/handlers (uses repository interface)
     core/
       config.py           # Settings (DB URL, CORS)
     models/
@@ -17,6 +17,7 @@ fastapi_backend/
       employee.py         # Pydantic schemas
     db.py                 # Engine, session, Base
     main_app.py           # App factory and router wiring
+    deps.py               # Dependency providers (select repo)
   main.py                 # Uvicorn entrypoint (imports app)
   requirements.txt
 ```
@@ -59,13 +60,38 @@ npm run dev
 ```
 # .env
 FASTAPI_DATABASE_URL=sqlite:///./employees.db
+FASTAPI_REPO_BACKEND=sql
+
 # Example for SQL Server (requires driver and sqlalchemy[pyodbc]):
 # FASTAPI_DATABASE_URL=mssql+pyodbc://USER:PASSWORD@SERVER/EmployeeAdminPortal?driver=ODBC+Driver+17+for+SQL+Server
+# FASTAPI_REPO_BACKEND=sql
+
+# Example for MongoDB (requires running MongoDB and pymongo):
+# FASTAPI_REPO_BACKEND=mongo
+# FASTAPI_MONGO_URL=mongodb://localhost:27017
+# FASTAPI_MONGO_DB=EmployeeAdminPortal
+# FASTAPI_MONGO_COLLECTION=Employees
 ```
 
 If you need SQL Server support, install extras:
 ```bash
 pip install sqlalchemy[pyodbc] pyodbc
 ```
+
+### Environment file
+
+Copy `.env.example` to `.env` and adjust as needed:
+
+```bash
+cd fastapi_backend
+copy .env.example .env  # Windows
+# cp .env.example .env  # macOS/Linux
+```
+
+Key variables:
+
+- `FASTAPI_REPO_BACKEND`: `sql` or `mongo` (selects repository)
+- `FASTAPI_DATABASE_URL`: SQLAlchemy database URL (SQLite/SQL Server/etc.)
+- `FASTAPI_MONGO_URL`, `FASTAPI_MONGO_DB`, `FASTAPI_MONGO_COLLECTION`: Mongo connection settings
 
 
