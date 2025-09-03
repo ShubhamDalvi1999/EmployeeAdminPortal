@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import List, Optional, Dict, Any
 from pymongo.collection import Collection
-from ..schemas.employee import Employee, EmployeeIn
+from ..schemas.employee import Employee, EmployeeIn, EmployeeArchived
 from .interface import AbstractEmployeeRepository
 
 
@@ -58,8 +58,27 @@ class MongoEmployeeRepository(AbstractEmployeeRepository):
         return Employee(id=employee_id, name=res.get("name"), email=res.get("email"), phone=res.get("phone"), salary=float(res.get("salary", 0)))
 
     def delete(self, employee_id: str) -> None:
-        res = self.collection.delete_one({"_id": employee_id})
-        if res.deleted_count == 0:
+        # Soft-delete: move doc to Employees_Deleted collection
+        doc = self.collection.find_one({"_id": employee_id})
+        if not doc:
             raise KeyError("NotFound")
+        from datetime import datetime
+        archive = self.collection.database["Employees_Deleted"]
+        doc["deleted_at"] = datetime.utcnow().isoformat()
+        archive.insert_one(doc)
+        self.collection.delete_one({"_id": employee_id})
+
+    def list_archived(self) -> List[EmployeeArchived]:
+        archive = self.collection.database["Employees_Deleted"]
+        docs = list(archive.find({}))
+        def to_dt(val):
+            from datetime import datetime
+            if isinstance(val, str):
+                try:
+                    return datetime.fromisoformat(val)
+                except Exception:
+                    return datetime.utcnow()
+            return val or datetime.utcnow()
+        return [EmployeeArchived(id=str(d.get("_id")), name=d.get("name"), email=d.get("email"), phone=d.get("phone"), salary=float(d.get("salary", 0)), deleted_at=to_dt(d.get("deleted_at"))) for d in docs]
 
 

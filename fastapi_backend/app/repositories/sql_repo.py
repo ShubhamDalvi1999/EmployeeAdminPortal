@@ -3,8 +3,9 @@ from __future__ import annotations
 from typing import List, Optional, Dict, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import select, func
-from ..schemas.employee import Employee, EmployeeIn
-from ..models.employee import EmployeeORM
+from ..schemas.employee import Employee, EmployeeIn, EmployeeArchived
+from datetime import datetime
+from ..models.employee import EmployeeORM, EmployeeDeletedORM
 from .interface import AbstractEmployeeRepository
 
 
@@ -69,7 +70,21 @@ class SqlAlchemyEmployeeRepository(AbstractEmployeeRepository):
         entity = self.db.get(EmployeeORM, employee_id)
         if not entity:
             raise KeyError("NotFound")
+        # Soft-delete: move to archive table and remove from active
+        archived = EmployeeDeletedORM(
+            id=entity.id,
+            name=entity.name,
+            email=entity.email,
+            phone=entity.phone,
+            salary=entity.salary,
+            deleted_at=datetime.utcnow(),
+        )
+        self.db.add(archived)
         self.db.delete(entity)
         self.db.commit()
+
+    def list_archived(self) -> List[EmployeeArchived]:
+        rows = self.db.execute(select(EmployeeDeletedORM)).scalars().all()
+        return [EmployeeArchived(id=r.id, name=r.name, email=r.email, phone=r.phone, salary=r.salary, deleted_at=r.deleted_at) for r in rows]
 
 

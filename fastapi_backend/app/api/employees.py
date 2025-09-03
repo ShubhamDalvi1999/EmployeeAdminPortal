@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from ..schemas.employee import Employee, EmployeeIn
+from ..schemas.employee import Employee, EmployeeIn, EmployeeArchived
 from ..repositories.interface import AbstractEmployeeRepository
 from ..deps import get_employee_repository
 
@@ -10,6 +10,11 @@ router = APIRouter(prefix="/api/Employees", tags=["Employees"])
 @router.get("", response_model=list[Employee])
 def get_all_employees(repo: AbstractEmployeeRepository = Depends(get_employee_repository)):
     return repo.list_all()
+
+
+@router.get("/archived", response_model=list[EmployeeArchived])
+def list_archived(repo: AbstractEmployeeRepository = Depends(get_employee_repository)):
+    return repo.list_archived()
 
 
 @router.get("/{id}", response_model=Employee)
@@ -71,5 +76,6 @@ def delete_employee(id: str, repo: AbstractEmployeeRepository = Depends(get_empl
     except KeyError:
         raise HTTPException(status_code=404)
     return None
+
 
 

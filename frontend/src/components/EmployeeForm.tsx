@@ -21,15 +21,24 @@ export const EmployeeForm: React.FC<Props> = ({ initial, onSubmit, onCancel, sub
   useEffect(() => {
     if (initial) {
       const { id: _id, ...rest } = initial;
-      setValues(rest);
+      const normalized: NewEmployee = {
+        name: (rest.name ?? '').toString(),
+        email: (rest.email ?? '').toString(),
+        phone: (rest.phone ?? '').toString(),
+        salary: Number(rest.salary ?? 0)
+      };
+      setValues(normalized);
     } else {
       setValues(empty);
     }
   }, [initial]);
 
   const canSubmit = useMemo(() => {
-    const validPhone = values.phone.trim().length === 0 || phoneRegex.test(values.phone.trim());
-    return values.name.trim().length > 1 && values.email.trim().length > 3 && validPhone && !busy;
+    const phone = (values.phone ?? '').trim();
+    const name = (values.name ?? '').trim();
+    const email = (values.email ?? '').trim();
+    const validPhone = phone.length === 0 || phoneRegex.test(phone);
+    return name.length > 1 && email.length > 3 && validPhone && !busy;
   }, [values, busy]);
 
   function handleChange<T extends keyof NewEmployee>(key: T, value: NewEmployee[T]) {
@@ -42,9 +51,9 @@ export const EmployeeForm: React.FC<Props> = ({ initial, onSubmit, onCancel, sub
     if (!canSubmit) return;
     try {
       await onSubmit({
-        name: values.name.trim(),
-        email: values.email.trim(),
-        phone: values.phone.trim(),
+        name: (values.name ?? '').trim(),
+        email: (values.email ?? '').trim(),
+        phone: (values.phone ?? '').trim(),
         salary: Number(values.salary) || 0
       });
       if (!initial) {
@@ -85,11 +94,11 @@ export const EmployeeForm: React.FC<Props> = ({ initial, onSubmit, onCancel, sub
           <label>Phone</label>
           <input
             type="tel"
-            value={values.phone}
+            value={values.phone ?? ''}
             onChange={e => handleChange('phone', e.target.value)}
             placeholder="555-0100"
           />
-          {values.phone && !phoneRegex.test(values.phone.trim()) && (
+          {(values.phone ?? '') && !phoneRegex.test((values.phone ?? '').trim()) && (
             <div className="error" role="alert">Phone must be 10-15 digits, optionally starting with + or 00</div>
           )}
         </div>

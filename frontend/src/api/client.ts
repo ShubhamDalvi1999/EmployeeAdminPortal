@@ -21,11 +21,18 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const responseIsJson = contentType.includes('application/json') || contentType.includes('text/json');
 
   if (!res.ok) {
-    const message = responseIsJson ? JSON.stringify(await res.json()).slice(0, 500) : await res.text();
+    const message = responseIsJson ? (await res.text()) : await res.text();
     throw new Error(`HTTP ${res.status} ${res.statusText}${message ? ` - ${message}` : ''}`);
   }
 
-  return responseIsJson ? (await res.json()) as T : (undefined as unknown as T);
+  if (res.status === 204 || res.status === 205) {
+    return undefined as unknown as T;
+  }
+  if (responseIsJson) {
+    const text = await res.text();
+    return (text ? JSON.parse(text) : undefined) as T;
+  }
+  return undefined as unknown as T;
 }
 
 export const api = {

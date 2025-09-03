@@ -1,5 +1,6 @@
 from pydantic import BaseModel, EmailStr, field_validator
 from typing import Optional
+from datetime import datetime
 
 
 class EmployeeIn(BaseModel):
@@ -22,5 +23,9 @@ class EmployeeIn(BaseModel):
 
 class Employee(EmployeeIn):
     id: str
+
+
+class EmployeeArchived(Employee):
+    deleted_at: datetime
 
 
